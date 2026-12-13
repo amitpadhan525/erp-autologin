@@ -167,8 +167,15 @@ jobs:
             TITLE="${TITLE} (Dark Mode Test)"
           fi
 
-          if gh api "repos/${GITHUB_REPOSITORY}/releases/tags/${TAG_NAME}" >/dev/null 2>&1; then
-            echo "Release $TAG_NAME already exists. Uploading new assets..."
+          # Draft releases are not returned by /releases/tags, so look them up explicitly.
+          EXISTING_DRAFT_ID=$(gh api "repos/${GITHUB_REPOSITORY}/releases?per_page=100" \
+            --jq ".[] | select(.tag_name == \"${TAG_NAME}\" and .draft == true) | .id" | head -n 1)
+
+          if [ -n "$EXISTING_DRAFT_ID" ]; then
+            echo "Draft release $TAG_NAME already exists (id=$EXISTING_DRAFT_ID). Uploading new assets..."
+            gh release upload "$TAG_NAME" dist/* --clobber
+          elif gh api "repos/${GITHUB_REPOSITORY}/releases/tags/${TAG_NAME}" >/dev/null 2>&1; then
+            echo "Published release $TAG_NAME already exists. Uploading new assets..."
             gh release upload "$TAG_NAME" dist/* --clobber
           else
             echo "Creating new release for $TAG_NAME..."

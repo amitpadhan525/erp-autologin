@@ -15,7 +15,7 @@ android {
         applicationId "com.giet.erp"
         minSdk 24
         targetSdk 35
-        versionCode 5
+        versionCode forceDark ? 6 : 5
         versionName "3.0"
 
         if (forceDark) {
@@ -69,6 +69,9 @@ dependencies {
     implementation 'com.google.android.material:material:1.11.0'
     implementation 'androidx.constraintlayout:constraintlayout:2.1.4'
     implementation 'androidx.swiperefreshlayout:swiperefreshlayout:1.1.0'
+
+    // WebView algorithmic darkening (dark-mode test build only)
+    implementation 'androidx.webkit:webkit:1.18.0'
 
     // Google ML Kit On-Device OCR for offline CAPTCHA recognition fallback
     implementation 'com.google.mlkit:text-recognition:16.0.0'

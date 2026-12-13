@@ -2,6 +2,7 @@ package com.giet.erp;
 
 import android.content.SharedPreferences;
 import android.net.http.SslError;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -24,6 +25,8 @@ import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
+import androidx.webkit.WebSettingsCompat;
+import androidx.webkit.WebViewFeature;
 
 public class MainActivity extends AppCompatActivity {
 
@@ -47,7 +50,7 @@ public class MainActivity extends AppCompatActivity {
 
     private boolean isAutoFilling = false;
     private boolean isSubmitted = false;
-    private int retryCount = 0;
+    private boolean webViewDarkModeApplied = false;    private int retryCount = 0;
     private static final int MAX_RETRIES = 3;
 
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
@@ -187,6 +190,13 @@ public class MainActivity extends AppCompatActivity {
             "Mozilla/5.0 (Linux; Android 13; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36"
         );
 
+        // The forced dark-mode build also darkens the web content, not just the native shell.
+        // On Android 13+/WebView 105+ this uses the platform's algorithmic darkening; older
+        // devices get a CSS fallback injected in onPageFinished().
+        if (BuildConfig.FORCE_DARK_MODE) {
+            webViewDarkModeApplied = enableWebViewDarkMode(settings);
+        }
+
         CookieManager cookieManager = CookieManager.getInstance();
         cookieManager.setAcceptCookie(true);
         cookieManager.setAcceptThirdPartyCookies(webView, true);
@@ -282,6 +292,10 @@ public class MainActivity extends AppCompatActivity {
 
                 isAutoFilling = false;
 
+                if (BuildConfig.FORCE_DARK_MODE && !webViewDarkModeApplied) {
+                    injectDarkModeFallback();
+                }
+
                 if (currentState == AppState.LOGGING_IN) {
                     checkPageAuthStatus();
                 } else {
@@ -292,6 +306,47 @@ public class MainActivity extends AppCompatActivity {
                 }
             }
         });
+    }
+
+    /**
+     * Enables darkening of the web content (Android 13+/WebView 105+ uses algorithmic
+     * darkening; Android 10-12 uses the legacy force-dark flag).
+     *
+     * @return {@code true} when a native darkening mode was applied, {@code false} when
+     * the caller should inject the CSS fallback instead.
+     */
+    @SuppressWarnings("deprecation")
+    private boolean enableWebViewDarkMode(WebSettings settings) {
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.ALGORITHMIC_DARKENING)) {
+            WebSettingsCompat.setAlgorithmicDarkeningAllowed(settings, true);
+            return true;
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            settings.setForceDark(WebSettings.FORCE_DARK_ON);
+            return true;
+        }
+        return false;
+    }
+
+    /**
+     * CSS dark-mode fallback for devices whose WebView does not support algorithmic
+     * darkening. Inverts the page and re-inverts media so images and the CAPTCHA stay
+     * visually readable (the CAPTCHA bitmap sent to the OCR engine is unaffected).
+     */
+    private void injectDarkModeFallback() {
+        String js =
+            "(function() {" +
+            "   if (document.getElementById('giet-dark-fallback')) return;" +
+            "   var style = document.createElement('style');" +
+            "   style.id = 'giet-dark-fallback';" +
+            "   style.type = 'text/css';" +
+            "   var css = 'html{filter:invert(1) hue-rotate(180deg) !important;background:#fff !important;}' +" +
+            "             'img,video,canvas,svg,iframe{filter:invert(1) hue-rotate(180deg) !important;}' +" +
+            "             'body{background:transparent !important;}';" +
+            "   style.appendChild(document.createTextNode(css));" +
+            "   (document.head || document.documentElement).appendChild(style);" +
+            "})();";
+        runOnUiThread(() -> webView.evaluateJavascript(js, null));
     }
 
     /**
