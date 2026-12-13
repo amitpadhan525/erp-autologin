@@ -2,6 +2,11 @@ plugins {
     id 'com.android.application'
 }
 
+// Build the forced dark-mode test variant with: ./gradlew assembleRelease -PforceDark=true
+// The dark variant installs side-by-side (com.giet.erp.dark) so it can be tested without
+// replacing the normal app. Its release is always created as a draft (see release.yml).
+def forceDark = (findProperty("forceDark") ?: "false").toString().toBoolean()
+
 android {
     namespace 'com.giet.erp'
     compileSdk 35
@@ -13,7 +18,19 @@ android {
         versionCode 5
         versionName "3.0"
 
+        if (forceDark) {
+            applicationIdSuffix ".dark"
+            versionNameSuffix "-dark"
+        }
+
+        buildConfigField "boolean", "FORCE_DARK_MODE", forceDark.toString()
+        manifestPlaceholders = [appLabel: forceDark ? "GIET ERP Dark" : "GIET ERP"]
+
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    buildFeatures {
+        buildConfig true
     }
 
     def keystorePath = System.getenv("KEYSTORE_FILE")

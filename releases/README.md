@@ -35,6 +35,15 @@ Output location: `app/build/outputs/apk/debug/app-debug.apk`
 ```
 Output location: `app/build/outputs/apk/release/app-release.apk`
 
+### Dark-Mode Test Build:
+```bash
+./gradlew assembleRelease -PforceDark=true
+```
+This forces the app's night theme and installs side-by-side as **GIET ERP Dark**
+(`com.giet.erp.dark`). From GitHub Actions, run **Build & Release APK** with
+**dark_mode** enabled — the release is always created as a **draft** and tagged
+with a `-dark` suffix.
+
 ---
 
 ## 🚀 How to Publish to GitHub Releases
