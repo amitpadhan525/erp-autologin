@@ -15,7 +15,7 @@ android {
         applicationId "com.giet.erp"
         minSdk 24
         targetSdk 35
-        versionCode forceDark ? 7 : 5
+        versionCode forceDark ? 8 : 5
         versionName "3.0"
 
         if (forceDark) {

@@ -321,7 +321,9 @@ public class MainActivity extends AppCompatActivity {
             WebSettingsCompat.setAlgorithmicDarkeningAllowed(settings, true);
             return true;
         }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
+                && Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+            // Legacy force-dark works on Android 10-12 but is ignored on Android 13+.
             settings.setForceDark(WebSettings.FORCE_DARK_ON);
             return true;
         }
